@@ -1113,6 +1113,9 @@ function readBrowser() {
 function readUrl() {
   return typeof window !== "undefined" ? window.location.href : "";
 }
+function toError(value) {
+  return value instanceof Error ? value : new Error(String(value));
+}
 function buildEventsJson(outputs) {
   return {
     version: "1",
@@ -1171,11 +1174,15 @@ var SessionWriter = class {
       zipSession.files,
       { download: this.options.download }
     );
-    await this.options.onArchiveReady?.(archive, {
-      filename,
-      sessionId: outputs.sessionId,
-      filesPresent: zipSession.filesPresent
-    });
+    try {
+      await this.options.onArchiveReady?.(archive, {
+        filename,
+        sessionId: outputs.sessionId,
+        filesPresent: zipSession.filesPresent
+      });
+    } catch (error) {
+      this.options.onArchiveReadyError?.(toError(error));
+    }
     return { sessionPath: filename, method: "zip", filesPresent: zipSession.filesPresent };
   }
 };
@@ -1289,13 +1296,16 @@ function isEnabledByUrlParam(forceEnableParam) {
   const rawValue = new URLSearchParams(window.location.search).get(paramName);
   return rawValue !== null && ENABLE_PARAM_VALUES.has(rawValue.toLowerCase());
 }
+function shouldShowDownloadNotice(download) {
+  return download !== false;
+}
 function createSessionId() {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
   }
   return `riffrec-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
-function toError(value) {
+function toError2(value) {
   return value instanceof Error ? value : new Error(String(value));
 }
 async function safeStopMedia(capture) {
@@ -1397,15 +1407,16 @@ function RiffrecProvider({
       const writer = new SessionWriter({
         reactVersion: React.version,
         download: configRef.current.download,
-        onArchiveReady: configRef.current.onArchiveReady
+        onArchiveReady: configRef.current.onArchiveReady,
+        onArchiveReadyError: configRef.current.onError
       });
       const result = await writer.stop(outputs);
       statusRef.current = "idle";
       setStatus("idle");
-      setDownloadNoticeVisible(true);
+      setDownloadNoticeVisible(shouldShowDownloadNotice(configRef.current.download));
       return result;
     } catch (error) {
-      const err = toError(error);
+      const err = toError2(error);
       configRef.current.onError?.(err);
       statusRef.current = "error";
       setStatus("error");
@@ -1468,7 +1479,7 @@ function RiffrecProvider({
       if (ownsGlobalPatchMarker) {
         delete window.__RIFFREC_PATCHED__;
       }
-      const err = toError(error);
+      const err = toError2(error);
       configRef.current.onError?.(err);
       statusRef.current = "error";
       setStatus("error");
