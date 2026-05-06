@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
-import { isEnabledByUrlParam } from "./RiffrecProvider";
+import { isEnabledByUrlParam, shouldShowDownloadNotice } from "./RiffrecProvider";
 
 describe("isEnabledByUrlParam", () => {
   beforeEach(() => {
@@ -30,5 +30,16 @@ describe("isEnabledByUrlParam", () => {
     window.history.replaceState(null, "", "/?riffrec=false");
 
     expect(isEnabledByUrlParam(true)).toBe(false);
+  });
+});
+
+describe("shouldShowDownloadNotice", () => {
+  it("shows the notice for default downloads", () => {
+    expect(shouldShowDownloadNotice(undefined)).toBe(true);
+    expect(shouldShowDownloadNotice(true)).toBe(true);
+  });
+
+  it("hides the notice when download is disabled", () => {
+    expect(shouldShowDownloadNotice(false)).toBe(false);
   });
 });

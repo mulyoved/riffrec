@@ -114,4 +114,26 @@ describe("SessionWriter archive callback", () => {
     expect(click).not.toHaveBeenCalled();
     expect(appendChild).not.toHaveBeenCalled();
   });
+
+  it("preserves the session result when onArchiveReady rejects", async () => {
+    const writer = new SessionWriter({
+      download: false,
+      onArchiveReady: vi.fn(async () => {
+        throw new Error("upload failed");
+      })
+    });
+
+    const result = await writer.stop({
+      sessionId: "session-789",
+      startedAt: new Date("2026-05-06T00:00:00.000Z"),
+      durationSeconds: 2,
+      events: [],
+      screenBlob: null,
+      voiceBlob: null
+    });
+
+    expect(result.method).toBe("zip");
+    expect(result.sessionPath).toMatch(/^riffrec-2026-05-06-/);
+    expect(result.filesPresent).toEqual(["session.json", "events.json"]);
+  });
 });

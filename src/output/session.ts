@@ -12,6 +12,7 @@ interface SessionWriterOptions {
   reactVersion?: string | null;
   download?: boolean;
   onArchiveReady?: ArchiveReadyCallback;
+  onArchiveReadyError?: (err: Error) => void;
 }
 
 function pad(value: number): string {
@@ -45,6 +46,10 @@ function readBrowser(): string {
 
 function readUrl(): string {
   return typeof window !== "undefined" ? window.location.href : "";
+}
+
+function toError(value: unknown): Error {
+  return value instanceof Error ? value : new Error(String(value));
 }
 
 function buildEventsJson(outputs: CaptureOutputs): EventsJson {
@@ -121,11 +126,15 @@ export class SessionWriter {
       { download: this.options.download }
     );
 
-    await this.options.onArchiveReady?.(archive, {
-      filename,
-      sessionId: outputs.sessionId,
-      filesPresent: zipSession.filesPresent
-    });
+    try {
+      await this.options.onArchiveReady?.(archive, {
+        filename,
+        sessionId: outputs.sessionId,
+        filesPresent: zipSession.filesPresent
+      });
+    } catch (error) {
+      this.options.onArchiveReadyError?.(toError(error));
+    }
 
     return { sessionPath: filename, method: "zip", filesPresent: zipSession.filesPresent };
   }

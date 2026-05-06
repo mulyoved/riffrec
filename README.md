@@ -60,6 +60,15 @@ interface RiffrecConfig {
   downloadNoticeMessage?: string;
   forceEnable?: boolean;
   forceEnableParam?: boolean | string;
+  download?: boolean;
+  onArchiveReady?: (
+    archive: Blob,
+    metadata: {
+      filename: string;
+      sessionId: string;
+      filesPresent: string[];
+    }
+  ) => void | Promise<void>;
   onError?: (err: Error) => void;
   sanitizeError?: (msg: string, stack: string | null) => string;
 }
@@ -93,7 +102,7 @@ Use the hook when you want to build your own recording controls:
 const { start, stop, status } = useRiffrec();
 ```
 
-`status` is one of `"idle"`, `"recording"`, `"stopping"`, `"disabled"`, or `"error"`. While recording, `RiffrecProvider` renders a fixed stop control above the host app so the user always has a clear "Stop and save" action. After the download starts, it shows a confirmation telling the user to share the zip for feedback. Host apps can customize that confirmation with `downloadNoticeTitle` and `downloadNoticeMessage`. `stop()` downloads a zip file and returns:
+`status` is one of `"idle"`, `"recording"`, `"stopping"`, `"disabled"`, or `"error"`. While recording, `RiffrecProvider` renders a fixed stop control above the host app so the user always has a clear "Stop and save" action. By default, `stop()` downloads a zip file and then shows a confirmation telling the user to share the zip for feedback. Host apps can customize that confirmation with `downloadNoticeTitle` and `downloadNoticeMessage`. `stop()` returns:
 
 ```ts
 {
@@ -102,6 +111,21 @@ const { start, stop, status } = useRiffrec();
   filesPresent: string[];
 }
 ```
+
+Host apps that need to upload the archive themselves can pass `download={false}` and handle the generated zip through `onArchiveReady`:
+
+```tsx
+<RiffrecProvider
+  download={false}
+  onArchiveReady={async (archive, metadata) => {
+    await uploadArchive(archive, metadata.filename);
+  }}
+>
+  <App />
+</RiffrecProvider>
+```
+
+When `download` is omitted or `true`, Riffrec keeps the default browser download behavior. When `download={false}`, no browser download is triggered and the download notice is not shown. If `onArchiveReady` throws or rejects after the archive is created, Riffrec still returns the successful session result and reports the callback error through `onError`.
 
 ## Built-In Consent UI
 

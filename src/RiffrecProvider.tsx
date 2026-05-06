@@ -166,6 +166,10 @@ export function isEnabledByUrlParam(forceEnableParam: boolean | string | undefin
   return rawValue !== null && ENABLE_PARAM_VALUES.has(rawValue.toLowerCase());
 }
 
+export function shouldShowDownloadNotice(download: boolean | undefined): boolean {
+  return download !== false;
+}
+
 function createSessionId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
@@ -291,12 +295,13 @@ export function RiffrecProvider({
       const writer = new SessionWriter({
         reactVersion: React.version,
         download: configRef.current.download,
-        onArchiveReady: configRef.current.onArchiveReady
+        onArchiveReady: configRef.current.onArchiveReady,
+        onArchiveReadyError: configRef.current.onError
       });
       const result = await writer.stop(outputs);
       statusRef.current = "idle";
       setStatus("idle");
-      setDownloadNoticeVisible(true);
+      setDownloadNoticeVisible(shouldShowDownloadNotice(configRef.current.download));
       return result;
     } catch (error) {
       const err = toError(error);
