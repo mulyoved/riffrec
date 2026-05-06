@@ -1058,17 +1058,20 @@ function triggerDownload(filename, blob) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1e3);
 }
 var ZipWriter = class {
-  async writeSession(sessionDirName, files) {
+  async writeSession(sessionDirName, files, options = {}) {
     const zipFiles = {};
     let totalBytes = 0;
-    for (const [filename, blob] of filterZipSessionFiles(files)) {
-      zipFiles[filename] = await blobToUint8Array(blob);
+    for (const [filename2, blob] of filterZipSessionFiles(files)) {
+      zipFiles[filename2] = await blobToUint8Array(blob);
       totalBytes += blob.size;
     }
     const data = totalBytes < MAX_RECORDING_IN_ZIP_BYTES ? zipSync(zipFiles) : await zipAsync(zipFiles);
     const archive = new Blob([toArrayBuffer(data)], { type: "application/zip" });
-    triggerDownload(`${sessionDirName}.zip`, archive);
-    return `${sessionDirName}.zip`;
+    const filename = `${sessionDirName}.zip`;
+    if (options.download !== false) {
+      triggerDownload(filename, archive);
+    }
+    return { filename, archive };
   }
 };
 function filterZipSessionFiles(files) {
@@ -1163,8 +1166,17 @@ var SessionWriter = class {
       endedAt,
       this.options.reactVersion ?? null
     );
-    const sessionPath = await this.zipWriter.writeSession(sessionDirName, zipSession.files);
-    return { sessionPath, method: "zip", filesPresent: zipSession.filesPresent };
+    const { filename, archive } = await this.zipWriter.writeSession(
+      sessionDirName,
+      zipSession.files,
+      { download: this.options.download }
+    );
+    await this.options.onArchiveReady?.(archive, {
+      filename,
+      sessionId: outputs.sessionId,
+      filesPresent: zipSession.filesPresent
+    });
+    return { sessionPath: filename, method: "zip", filesPresent: zipSession.filesPresent };
   }
 };
 
@@ -1302,6 +1314,8 @@ function RiffrecProvider({
   downloadNoticeMessage = "Share the zip file for feedback.",
   forceEnable,
   forceEnableParam,
+  download,
+  onArchiveReady,
   onError,
   sanitizeError
 }) {
@@ -1314,6 +1328,8 @@ function RiffrecProvider({
     displayMediaVideo,
     forceEnable,
     forceEnableParam,
+    download,
+    onArchiveReady,
     onError,
     sanitizeError
   });
@@ -1325,10 +1341,21 @@ function RiffrecProvider({
       displayMediaVideo,
       forceEnable,
       forceEnableParam,
+      download,
+      onArchiveReady,
       onError,
       sanitizeError
     };
-  }, [displayMedia, displayMediaVideo, forceEnable, forceEnableParam, onError, sanitizeError]);
+  }, [
+    displayMedia,
+    displayMediaVideo,
+    forceEnable,
+    forceEnableParam,
+    download,
+    onArchiveReady,
+    onError,
+    sanitizeError
+  ]);
   useEffect(() => {
     statusRef.current = status;
   }, [status]);
@@ -1368,7 +1395,9 @@ function RiffrecProvider({
     activeSession.current = null;
     try {
       const writer = new SessionWriter({
-        reactVersion: React.version
+        reactVersion: React.version,
+        download: configRef.current.download,
+        onArchiveReady: configRef.current.onArchiveReady
       });
       const result = await writer.stop(outputs);
       statusRef.current = "idle";

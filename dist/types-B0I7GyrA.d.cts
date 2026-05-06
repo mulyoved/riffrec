@@ -75,6 +75,12 @@ interface SessionResult {
     method: RiffrecWriteMethod;
     filesPresent: string[];
 }
+interface ArchiveReadyMetadata {
+    filename: string;
+    sessionId: string;
+    filesPresent: string[];
+}
+type ArchiveReadyCallback = (archive: Blob, metadata: ArchiveReadyMetadata) => Promise<void> | void;
 type RiffrecDisplayMediaVideo = MediaTrackConstraints;
 type RiffrecDisplayMediaOptions = DisplayMediaStreamOptions & {
     preferCurrentTab?: boolean;
@@ -96,6 +102,8 @@ interface RiffrecConfig {
     downloadNoticeMessage?: string;
     forceEnable?: boolean;
     forceEnableParam?: boolean | string;
+    download?: boolean;
+    onArchiveReady?: ArchiveReadyCallback;
     onError?: (err: Error) => void;
     sanitizeError?: (msg: string, stack: string | null) => string;
 }
@@ -124,4 +132,4 @@ declare global {
     }
 }
 
-export { type CaptureOutputs as C, type ElementBoundingBox as E, type NavigationEvent as N, type RiffrecConfig as R, type SessionResult as S, type UseRiffrecResult as U, type RiffrecDisplayMediaOptions as a, type RiffrecDisplayMediaVideo as b, type CaptureStartOptions as c, type ClickEvent as d, type ConsoleErrorEvent as e, type ElementInfo as f, type EventsJson as g, type NetworkRequestEvent as h, RIFFREC_SCHEMA_VERSION as i, type RiffrecContextValue as j, type RiffrecEvent as k, type RiffrecEventSink as l, type RiffrecSchemaVersion as m, type RiffrecStatus as n, type RiffrecWriteMethod as o, type SessionJson as p };
+export { type ArchiveReadyCallback as A, type CaptureOutputs as C, type ElementBoundingBox as E, type NavigationEvent as N, type RiffrecConfig as R, type SessionResult as S, type UseRiffrecResult as U, type RiffrecDisplayMediaOptions as a, type RiffrecDisplayMediaVideo as b, type ArchiveReadyMetadata as c, type CaptureStartOptions as d, type ClickEvent as e, type ConsoleErrorEvent as f, type ElementInfo as g, type EventsJson as h, type NetworkRequestEvent as i, RIFFREC_SCHEMA_VERSION as j, type RiffrecContextValue as k, type RiffrecEvent as l, type RiffrecEventSink as m, type RiffrecSchemaVersion as n, type RiffrecStatus as o, type RiffrecWriteMethod as p, type SessionJson as q };
