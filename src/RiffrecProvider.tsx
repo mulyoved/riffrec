@@ -196,6 +196,8 @@ export function RiffrecProvider({
   downloadNoticeMessage = "Share the zip file for feedback.",
   forceEnable,
   forceEnableParam,
+  download,
+  onArchiveReady,
   onError,
   sanitizeError
 }: RiffrecProviderProps): React.ReactElement {
@@ -208,6 +210,8 @@ export function RiffrecProvider({
     displayMediaVideo,
     forceEnable,
     forceEnableParam,
+    download,
+    onArchiveReady,
     onError,
     sanitizeError
   });
@@ -221,10 +225,21 @@ export function RiffrecProvider({
       displayMediaVideo,
       forceEnable,
       forceEnableParam,
+      download,
+      onArchiveReady,
       onError,
       sanitizeError
     };
-  }, [displayMedia, displayMediaVideo, forceEnable, forceEnableParam, onError, sanitizeError]);
+  }, [
+    displayMedia,
+    displayMediaVideo,
+    forceEnable,
+    forceEnableParam,
+    download,
+    onArchiveReady,
+    onError,
+    sanitizeError
+  ]);
 
   useEffect(() => {
     statusRef.current = status;
@@ -274,7 +289,9 @@ export function RiffrecProvider({
 
     try {
       const writer = new SessionWriter({
-        reactVersion: React.version
+        reactVersion: React.version,
+        download: configRef.current.download,
+        onArchiveReady: configRef.current.onArchiveReady
       });
       const result = await writer.stop(outputs);
       statusRef.current = "idle";

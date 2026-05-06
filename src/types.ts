@@ -93,6 +93,17 @@ export interface SessionResult {
   filesPresent: string[];
 }
 
+export interface ArchiveReadyMetadata {
+  filename: string;
+  sessionId: string;
+  filesPresent: string[];
+}
+
+export type ArchiveReadyCallback = (
+  archive: Blob,
+  metadata: ArchiveReadyMetadata
+) => Promise<void> | void;
+
 export type RiffrecDisplayMediaVideo = MediaTrackConstraints;
 
 export type RiffrecDisplayMediaOptions = DisplayMediaStreamOptions & {
@@ -116,6 +127,8 @@ export interface RiffrecConfig {
   downloadNoticeMessage?: string;
   forceEnable?: boolean;
   forceEnableParam?: boolean | string;
+  download?: boolean;
+  onArchiveReady?: ArchiveReadyCallback;
   onError?: (err: Error) => void;
   sanitizeError?: (msg: string, stack: string | null) => string;
 }

@@ -44,8 +44,21 @@ function triggerDownload(filename: string, blob: Blob): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+export interface ZipArchive {
+  filename: string;
+  archive: Blob;
+}
+
+export interface WriteSessionOptions {
+  download?: boolean;
+}
+
 export class ZipWriter {
-  async writeSession(sessionDirName: string, files: Map<string, Blob>): Promise<string> {
+  async writeSession(
+    sessionDirName: string,
+    files: Map<string, Blob>,
+    options: WriteSessionOptions = {}
+  ): Promise<ZipArchive> {
     const zipFiles: Zippable = {};
     let totalBytes = 0;
 
@@ -57,8 +70,13 @@ export class ZipWriter {
     const data =
       totalBytes < MAX_RECORDING_IN_ZIP_BYTES ? zipSync(zipFiles) : await zipAsync(zipFiles);
     const archive = new Blob([toArrayBuffer(data)], { type: "application/zip" });
-    triggerDownload(`${sessionDirName}.zip`, archive);
-    return `${sessionDirName}.zip`;
+    const filename = `${sessionDirName}.zip`;
+
+    if (options.download !== false) {
+      triggerDownload(filename, archive);
+    }
+
+    return { filename, archive };
   }
 }
 

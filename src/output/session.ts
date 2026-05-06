@@ -1,9 +1,17 @@
-import type { CaptureOutputs, EventsJson, SessionJson, SessionResult } from "../types";
+import type {
+  ArchiveReadyCallback,
+  CaptureOutputs,
+  EventsJson,
+  SessionJson,
+  SessionResult
+} from "../types";
 import { RIFFREC_SCHEMA_VERSION } from "../types";
 import { filterZipSessionFiles, ZipWriter } from "./zip";
 
 interface SessionWriterOptions {
   reactVersion?: string | null;
+  download?: boolean;
+  onArchiveReady?: ArchiveReadyCallback;
 }
 
 function pad(value: number): string {
@@ -107,7 +115,18 @@ export class SessionWriter {
       endedAt,
       this.options.reactVersion ?? null
     );
-    const sessionPath = await this.zipWriter.writeSession(sessionDirName, zipSession.files);
-    return { sessionPath, method: "zip", filesPresent: zipSession.filesPresent };
+    const { filename, archive } = await this.zipWriter.writeSession(
+      sessionDirName,
+      zipSession.files,
+      { download: this.options.download }
+    );
+
+    await this.options.onArchiveReady?.(archive, {
+      filename,
+      sessionId: outputs.sessionId,
+      filesPresent: zipSession.filesPresent
+    });
+
+    return { sessionPath: filename, method: "zip", filesPresent: zipSession.filesPresent };
   }
 }
